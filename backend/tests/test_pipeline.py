@@ -26,3 +26,11 @@ class TestInferencePipeline:
         pipeline = InferencePipeline()
         decoded = pipeline.decode_frame(b"invalid data")
         assert decoded is None
+
+    def test_process_frame_invalid_data(self) -> None:
+        """無効なデータでprocess_frameを呼んだ場合のエラーハンドリングを確認"""
+        pipeline = InferencePipeline()
+        result = pipeline.process_frame(b"invalid")
+        assert result["success"] is False
+        assert result["error"] is not None
+        assert result["should_alert"] is False
