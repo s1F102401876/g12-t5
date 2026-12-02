@@ -101,3 +101,7 @@ class InferencePipeline:
             "dominant_class": self.buffer.get_dominant_class(),
             "error": None,
         }
+
+    def reset(self) -> None:
+        """パイプラインの状態をリセットする"""
+        self.buffer.clear()
