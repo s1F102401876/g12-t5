@@ -34,3 +34,11 @@ class TestInferencePipeline:
         assert result["success"] is False
         assert result["error"] is not None
         assert result["should_alert"] is False
+
+    def test_reset(self) -> None:
+        """reset()でパイプラインの状態がリセットされることを確認"""
+        pipeline = InferencePipeline()
+        pipeline.buffer.add("Fallen")
+        pipeline.buffer.add("Fallen")
+        pipeline.reset()
+        assert pipeline.buffer.get_dominant_class() is None
