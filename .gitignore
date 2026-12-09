@@ -1,0 +1,42 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+.venv/
+*.egg
+
+# Node
+node_modules/
+.next/
+out/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Env
+.env
+.env.local
+
+# Test
+.pytest_cache/
+coverage/
+htmlcov/
+
+# ロックファイル
+backend/uv.lock
+frontend/bun.lock
+
+# Next.js
+frontend/next-env.d.ts
+
+# モデルファイル（大きすぎるため Git 管理外）
+backend/models/
