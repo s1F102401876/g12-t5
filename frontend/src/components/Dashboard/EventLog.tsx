@@ -1,7 +1,10 @@
 "use client";
 
+import { AlertTriangle, FileText } from "lucide-react";
+
 import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { cn } from "@/lib/utils";
 
 interface LogEntry {
   timestamp: string;
@@ -15,71 +18,48 @@ interface EventLogProps {
 
 export function EventLog({ logs }: EventLogProps) {
   return (
-    <div className="space-y-4">
-      <ScrollArea className="h-[400px]">
-        {logs.length === 0 ? (
-          <div className="flex flex-col items-center justify-center h-32 text-muted-foreground">
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth="1.5"
-              className="h-8 w-8 mb-2"
-            >
-              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-              <polyline points="14 2 14 8 20 8" />
-              <line x1="16" y1="13" x2="8" y2="13" />
-              <line x1="16" y1="17" x2="8" y2="17" />
-              <polyline points="10 9 9 9 8 9" />
-            </svg>
-            <p className="text-sm">イベントなし</p>
-          </div>
-        ) : (
-          <div className="space-y-2">
-            {logs.map((log, index) => (
+    <ScrollArea className="h-72">
+      {logs.length === 0 ? (
+        <div className="flex h-40 flex-col items-center justify-center px-4 text-center text-muted-foreground">
+          <FileText className="mb-2 h-8 w-8" aria-hidden="true" />
+          <p className="text-sm font-medium text-foreground">イベントなし</p>
+          <p className="mt-1 text-xs">
+            転倒を検知すると、新しいものからここに並びます。
+          </p>
+        </div>
+      ) : (
+        <div className="space-y-2 pr-3">
+          {logs.map((log, index) => {
+            const isFall = log.event === "FALL";
+            return (
               <div
-                key={index}
-                className="flex items-center gap-3 p-3 rounded-lg bg-muted/50 hover:bg-muted transition-colors"
+                key={`${log.timestamp}-${log.roomId}-${index}`}
+                className={cn(
+                  "flex items-center gap-3 rounded-lg border p-3 transition-colors",
+                  isFall
+                    ? "border-red-200 bg-red-50"
+                    : "border-transparent bg-muted/70 hover:bg-muted"
+                )}
               >
-                <div className="flex-shrink-0">
-                  {log.event === "FALL" ? (
-                    <Badge variant="destructive" className="animate-pulse">
-                      <svg
-                        xmlns="http://www.w3.org/2000/svg"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth="2"
-                        className="h-3 w-3 mr-1"
-                      >
-                        <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
-                        <line x1="12" y1="9" x2="12" y2="13" />
-                        <line x1="12" y1="17" x2="12.01" y2="17" />
-                      </svg>
+                <div className="shrink-0">
+                  {isFall ? (
+                    <Badge variant="destructive">
+                      <AlertTriangle className="mr-1 h-3 w-3" aria-hidden="true" />
                       転倒
                     </Badge>
                   ) : (
                     <Badge variant="secondary">{log.event}</Badge>
                   )}
                 </div>
-                <div className="flex-1 min-w-0">
-                  <p className="text-sm font-medium truncate">
-                    {log.roomId}号室
-                  </p>
-                  <p className="text-xs text-muted-foreground">
-                    {log.timestamp}
-                  </p>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-medium">{log.roomId}号室</p>
+                  <p className="text-xs text-muted-foreground">{log.timestamp}</p>
                 </div>
               </div>
-            ))}
-          </div>
-        )}
-      </ScrollArea>
-    </div>
+            );
+          })}
+        </div>
+      )}
+    </ScrollArea>
   );
 }

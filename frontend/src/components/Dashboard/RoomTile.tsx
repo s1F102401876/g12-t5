@@ -1,5 +1,8 @@
 "use client";
 
+import Link from "next/link";
+import { AlertTriangle, Video } from "lucide-react";
+
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
@@ -20,74 +23,52 @@ export function RoomTile({ room }: RoomTileProps) {
       className={cn(
         "relative overflow-hidden transition-all duration-200 hover:shadow-md",
         room.hasAlert
-          ? "border-red-500 bg-red-500/10 shadow-red-500/20 shadow-lg"
+          ? "border-red-500 bg-red-500/10 shadow-lg shadow-red-500/20"
           : "border-border hover:border-primary/50"
       )}
     >
+      <Link
+        href={`/camera/${room.id}`}
+        aria-label={`${room.name}のカメラを開く`}
+        className="absolute inset-0 z-10 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      />
       <CardContent className="p-0">
-        {/* カメラ映像プレースホルダー */}
-        <div className="aspect-video flex items-center justify-center bg-muted/50">
-          <div className="text-center p-4">
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth="1.5"
-              className="h-8 w-8 mx-auto mb-2 text-muted-foreground"
-            >
-              <path d="M23 7l-7 5 7 5V7z" />
-              <rect x="1" y="5" width="15" height="14" rx="2" ry="2" />
-            </svg>
-            <p className="text-muted-foreground text-sm font-medium">
-              {room.name}
-            </p>
-            <p className="text-muted-foreground/60 text-xs mt-1">
-              カメラ未接続
-            </p>
-          </div>
-        </div>
-
-        {/* アラート表示 */}
-        {room.hasAlert && (
-          <div className="absolute top-2 right-2">
-            <Badge variant="destructive" className="animate-pulse shadow-lg">
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth="2"
-                className="h-3 w-3 mr-1"
-              >
-                <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
-                <line x1="12" y1="9" x2="12" y2="13" />
-                <line x1="12" y1="17" x2="12.01" y2="17" />
-              </svg>
-              転倒検知
+        <div className="relative flex aspect-video items-center justify-center bg-muted/80">
+          <div
+            className="absolute inset-0 opacity-50"
+            style={{
+              backgroundImage:
+                "linear-gradient(to right, hsl(var(--border)) 1px, transparent 1px), linear-gradient(to bottom, hsl(var(--border)) 1px, transparent 1px)",
+              backgroundSize: "20px 20px",
+            }}
+          />
+          <Video
+            className="relative h-8 w-8 text-muted-foreground"
+            aria-hidden="true"
+          />
+          <div className="absolute left-2 top-2 flex items-center gap-2">
+            <span
+              className={cn(
+                "block h-2.5 w-2.5 rounded-full ring-2 ring-background",
+                room.hasAlert ? "bg-red-500" : "bg-emerald-500"
+              )}
+            />
+            <Badge variant="secondary" className="bg-foreground/85 text-background">
+              {room.id}号室
             </Badge>
           </div>
-        )}
-
-        {/* 部屋番号表示 */}
-        <div className="absolute bottom-2 left-2">
-          <Badge variant="secondary" className="bg-black/70 text-white">
-            {room.id}号室
-          </Badge>
+          {room.hasAlert ? (
+            <div className="absolute right-2 top-2">
+              <Badge variant="destructive" className="shadow-sm">
+                <AlertTriangle className="mr-1 h-3 w-3" aria-hidden="true" />
+                転倒検知
+              </Badge>
+            </div>
+          ) : null}
         </div>
-
-        {/* ステータスインジケーター */}
-        <div className="absolute top-2 left-2">
-          <div
-            className={cn(
-              "h-2 w-2 rounded-full",
-              room.hasAlert ? "bg-red-500 animate-pulse" : "bg-green-500"
-            )}
-          />
+        <div className="px-3 py-2.5">
+          <p className="text-sm font-medium text-foreground">{room.name}</p>
+          <p className="mt-0.5 text-xs text-muted-foreground">カメラ未接続</p>
         </div>
       </CardContent>
     </Card>
