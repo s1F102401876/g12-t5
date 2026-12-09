@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 interface VideoSenderProps {
   roomId: string;
@@ -12,6 +12,7 @@ export function VideoSender({ roomId, wsRef }: VideoSenderProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const animationFrameRef = useRef<number | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
   const sendFrame = useCallback(() => {
     if (
@@ -69,6 +70,11 @@ export function VideoSender({ roomId, wsRef }: VideoSenderProps) {
         animationFrameRef.current = requestAnimationFrame(sendFrame);
       } catch (err) {
         console.error("Camera access error:", err);
+        if (mounted) {
+          setError(
+            "カメラを利用できません。ブラウザのカメラ権限を確認してください。"
+          );
+        }
       }
     };
 
@@ -85,13 +91,19 @@ export function VideoSender({ roomId, wsRef }: VideoSenderProps) {
 
   return (
     <div className="relative">
-      <video
-        ref={videoRef}
-        autoPlay
-        playsInline
-        muted
-        className="w-full rounded-lg"
-      />
+      {error ? (
+        <div className="flex aspect-video items-center justify-center bg-muted px-6 text-center text-sm text-muted-foreground">
+          {error}
+        </div>
+      ) : (
+        <video
+          ref={videoRef}
+          autoPlay
+          playsInline
+          muted
+          className="aspect-video w-full bg-black object-cover"
+        />
+      )}
       <canvas ref={canvasRef} className="hidden" />
     </div>
   );
