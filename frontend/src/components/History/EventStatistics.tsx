@@ -1,6 +1,8 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useEffect, useState } from "react";
+import { BarChart3, House, Loader2 } from "lucide-react";
+
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 
@@ -15,13 +17,21 @@ interface EventStatisticsProps {
   endDate?: Date;
 }
 
+const EVENT_TYPE_LABELS: Record<string, string> = {
+  FALL: "転倒検知",
+  SITTING: "着座",
+  STANDING: "直立",
+};
+
 export function EventStatistics({ startDate, endDate }: EventStatisticsProps) {
   const [stats, setStats] = useState<Statistics | null>(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     const fetchStats = async () => {
       setLoading(true);
+      setError(null);
       try {
         const params = new URLSearchParams();
         if (startDate) params.append("start_date", startDate.toISOString());
@@ -30,14 +40,20 @@ export function EventStatistics({ startDate, endDate }: EventStatisticsProps) {
         const response = await fetch(
           `http://localhost:8000/api/events/statistics?${params}`
         );
-        if (response.ok) {
-          const data = await response.json();
-          setStats(data);
+        if (!response.ok) {
+          setStats(null);
+          setError("統計を取得できませんでした。");
+          return;
         }
-      } catch (error) {
-        console.error("Failed to fetch statistics:", error);
+        const data = await response.json();
+        setStats(data);
+      } catch (fetchError) {
+        console.error("Failed to fetch statistics:", fetchError);
+        setStats(null);
+        setError("統計を取得できませんでした。サーバーの起動を確認してください。");
+      } finally {
+        setLoading(false);
       }
-      setLoading(false);
     };
 
     fetchStats();
@@ -46,117 +62,89 @@ export function EventStatistics({ startDate, endDate }: EventStatisticsProps) {
   if (loading) {
     return (
       <Card>
-        <CardContent className="flex items-center justify-center h-32">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
+        <CardContent className="flex h-32 items-center justify-center gap-2 text-sm text-muted-foreground">
+          <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+          統計を読み込んでいます
         </CardContent>
       </Card>
     );
   }
 
   if (!stats) {
-    return null;
+    return (
+      <Card>
+        <CardContent className="py-8 text-center text-sm text-muted-foreground">
+          {error ?? "統計を表示できません。"}
+        </CardContent>
+      </Card>
+    );
   }
 
-  const eventTypeLabels: Record<string, string> = {
-    FALL: "転倒検知",
-    SITTING: "着座",
-    STANDING: "直立",
-  };
+  const typeEntries = Object.entries(stats.event_type_stats);
+  const roomEntries = Object.entries(stats.room_stats);
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-      {/* 総イベント数 */}
+    <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth="2"
-              className="h-5 w-5 text-blue-500"
-            >
-              <path d="M22 12h-4l-3 9L9 3l-3 9H2" />
-            </svg>
+            <BarChart3 className="h-4 w-4 text-primary" aria-hidden="true" />
             総イベント数
           </CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="text-4xl font-bold">{stats.total_events}</div>
-          <p className="text-sm text-muted-foreground mt-1">件</p>
+          <div className="text-4xl font-semibold tracking-tight">
+            {stats.total_events}
+          </div>
+          <p className="mt-1 text-sm text-muted-foreground">件</p>
         </CardContent>
       </Card>
 
-      {/* イベントタイプ別統計 */}
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth="2"
-              className="h-5 w-5 text-green-500"
-            >
-              <line x1="18" y1="20" x2="18" y2="10" />
-              <line x1="12" y1="20" x2="12" y2="4" />
-              <line x1="6" y1="20" x2="6" y2="14" />
-            </svg>
-            イベントタイプ別
-          </CardTitle>
+          <CardTitle>イベントタイプ別</CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="space-y-2">
-            {Object.entries(stats.event_type_stats).map(([type, count]) => (
-              <div key={type} className="flex items-center justify-between">
-                <Badge variant={type === "FALL" ? "destructive" : "secondary"}>
-                  {eventTypeLabels[type] || type}
-                </Badge>
-                <span className="font-medium">{count}件</span>
-              </div>
-            ))}
-          </div>
+          {typeEntries.length === 0 ? (
+            <p className="text-sm text-muted-foreground">この期間のイベントはありません。</p>
+          ) : (
+            <div className="space-y-2">
+              {typeEntries.map(([type, count]) => (
+                <div key={type} className="flex items-center justify-between gap-3">
+                  <Badge variant={type === "FALL" ? "destructive" : "secondary"}>
+                    {EVENT_TYPE_LABELS[type] || type}
+                  </Badge>
+                  <span className="text-sm font-medium">{count}件</span>
+                </div>
+              ))}
+            </div>
+          )}
         </CardContent>
       </Card>
 
-      {/* 部屋別統計 */}
       <Card className="md:col-span-2">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth="2"
-              className="h-5 w-5 text-purple-500"
-            >
-              <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
-              <polyline points="9 22 9 12 15 12 15 22" />
-            </svg>
+            <House className="h-4 w-4 text-primary" aria-hidden="true" />
             部屋別統計
           </CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
-            {Object.entries(stats.room_stats).map(([room, count]) => (
-              <div
-                key={room}
-                className="flex flex-col items-center p-4 bg-muted rounded-lg"
-              >
-                <p className="text-2xl font-bold">{count}</p>
-                <p className="text-sm text-muted-foreground">{room}号室</p>
-              </div>
-            ))}
-          </div>
+          {roomEntries.length === 0 ? (
+            <p className="text-sm text-muted-foreground">部屋ごとの件数はまだありません。</p>
+          ) : (
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
+              {roomEntries.map(([room, count]) => (
+                <div
+                  key={room}
+                  className="flex flex-col items-center rounded-lg bg-muted px-4 py-4"
+                >
+                  <p className="text-2xl font-semibold">{count}</p>
+                  <p className="text-sm text-muted-foreground">{room}号室</p>
+                </div>
+              ))}
+            </div>
+          )}
         </CardContent>
       </Card>
     </div>

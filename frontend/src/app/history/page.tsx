@@ -1,143 +1,132 @@
 "use client";
 
 import { useState } from "react";
+import { Filter } from "lucide-react";
+
 import { EventHistory } from "@/components/History/EventHistory";
 import { EventStatistics } from "@/components/History/EventStatistics";
+import { AppShell } from "@/components/layout/AppShell";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import Link from "next/link";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { NativeSelect } from "@/components/ui/native-select";
+
+function toRangeStart(value: string): Date | undefined {
+  if (!value) return undefined;
+  return new Date(`${value}T00:00:00`);
+}
+
+function toRangeEnd(value: string): Date | undefined {
+  if (!value) return undefined;
+  return new Date(`${value}T23:59:59`);
+}
 
 export default function HistoryPage() {
-  const [startDate, setStartDate] = useState<Date | undefined>();
-  const [endDate, setEndDate] = useState<Date | undefined>();
-  const [selectedRoom, setSelectedRoom] = useState<string | undefined>();
-  const [selectedEventType, setSelectedEventType] = useState<
-    string | undefined
-  >();
+  const [startValue, setStartValue] = useState("");
+  const [endValue, setEndValue] = useState("");
+  const [selectedRoom, setSelectedRoom] = useState("");
+  const [selectedEventType, setSelectedEventType] = useState("");
 
-  const handleDateChange = (type: "start" | "end", value: string) => {
-    const date = value ? new Date(value) : undefined;
-    if (type === "start") {
-      setStartDate(date);
-    } else {
-      setEndDate(date);
-    }
+  const startDate = toRangeStart(startValue);
+  const endDate = toRangeEnd(endValue);
+  const rangeInvalid = Boolean(
+    startDate && endDate && endDate.getTime() < startDate.getTime()
+  );
+
+  const clearFilters = () => {
+    setStartValue("");
+    setEndValue("");
+    setSelectedRoom("");
+    setSelectedEventType("");
   };
 
   return (
-    <div className="min-h-screen bg-background text-foreground p-4 md:p-6">
-      <div className="max-w-6xl mx-auto">
-        {/* ヘッダー */}
-        <div className="flex items-center justify-between mb-6">
-          <div>
-            <h1 className="text-2xl md:text-3xl font-bold tracking-tight">
-              イベント履歴
-            </h1>
-            <p className="text-muted-foreground mt-1">
-              過去のイベントと統計情報を確認します
-            </p>
-          </div>
-          <Link href="/dashboard">
-            <Button variant="outline">ダッシュボードに戻る</Button>
-          </Link>
-        </div>
-
-        {/* フィルター */}
-        <Card className="mb-6">
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth="2"
-                className="h-5 w-5 text-blue-500"
-              >
-                <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3" />
-              </svg>
-              フィルター
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
-              {/* 開始日 */}
-              <div className="space-y-2">
-                <label className="text-sm font-medium">開始日</label>
-                <input
-                  type="date"
-                  className="w-full p-2 border rounded-md bg-background"
-                  onChange={(e) => handleDateChange("start", e.target.value)}
-                />
-              </div>
-
-              {/* 終了日 */}
-              <div className="space-y-2">
-                <label className="text-sm font-medium">終了日</label>
-                <input
-                  type="date"
-                  className="w-full p-2 border rounded-md bg-background"
-                  onChange={(e) => handleDateChange("end", e.target.value)}
-                />
-              </div>
-
-              {/* 部屋選択 */}
-              <div className="space-y-2">
-                <label className="text-sm font-medium">部屋</label>
-                <select
-                  className="w-full p-2 border rounded-md bg-background"
-                  onChange={(e) =>
-                    setSelectedRoom(e.target.value || undefined)
-                  }
-                >
-                  <option value="">すべて</option>
-                  <option value="101">101号室</option>
-                  <option value="102">102号室</option>
-                  <option value="103">103号室</option>
-                  <option value="104">104号室</option>
-                </select>
-              </div>
-
-              {/* イベントタイプ */}
-              <div className="space-y-2">
-                <label className="text-sm font-medium">イベントタイプ</label>
-                <select
-                  className="w-full p-2 border rounded-md bg-background"
-                  onChange={(e) =>
-                    setSelectedEventType(e.target.value || undefined)
-                  }
-                >
-                  <option value="">すべて</option>
-                  <option value="FALL">転倒検知</option>
-                  <option value="SITTING">着座</option>
-                  <option value="STANDING">直立</option>
-                </select>
-              </div>
+    <AppShell
+      title="イベント履歴"
+      description="期間・居室・種類で絞り込み、記録の確認と書き出しができます。"
+    >
+      <Card className="mb-6">
+        <CardHeader className="flex flex-col gap-3 space-y-0 sm:flex-row sm:items-center sm:justify-between">
+          <CardTitle className="flex items-center gap-2">
+            <Filter className="h-4 w-4 text-primary" aria-hidden="true" />
+            絞り込み
+          </CardTitle>
+          <Button variant="ghost" size="sm" onClick={clearFilters}>
+            条件をクリア
+          </Button>
+        </CardHeader>
+        <CardContent>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="space-y-2">
+              <Label htmlFor="start-date">開始日</Label>
+              <Input
+                id="start-date"
+                type="date"
+                value={startValue}
+                onChange={(event) => setStartValue(event.target.value)}
+              />
             </div>
-          </CardContent>
-        </Card>
+            <div className="space-y-2">
+              <Label htmlFor="end-date">終了日</Label>
+              <Input
+                id="end-date"
+                type="date"
+                value={endValue}
+                onChange={(event) => setEndValue(event.target.value)}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="room-filter">部屋</Label>
+              <NativeSelect
+                id="room-filter"
+                value={selectedRoom}
+                onChange={(event) => setSelectedRoom(event.target.value)}
+              >
+                <option value="">すべて</option>
+                <option value="101">101号室</option>
+                <option value="102">102号室</option>
+                <option value="103">103号室</option>
+                <option value="104">104号室</option>
+                <option value="105">105号室</option>
+                <option value="106">106号室</option>
+              </NativeSelect>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="event-type-filter">イベントタイプ</Label>
+              <NativeSelect
+                id="event-type-filter"
+                value={selectedEventType}
+                onChange={(event) => setSelectedEventType(event.target.value)}
+              >
+                <option value="">すべて</option>
+                <option value="FALL">転倒検知</option>
+                <option value="SITTING">着座</option>
+                <option value="STANDING">直立</option>
+              </NativeSelect>
+            </div>
+          </div>
+          {rangeInvalid ? (
+            <p className="mt-3 text-sm text-destructive">
+              終了日は開始日以降にしてください。
+            </p>
+          ) : null}
+        </CardContent>
+      </Card>
 
-        {/* 統計情報 */}
-        <div className="mb-6">
-          <EventStatistics startDate={startDate} endDate={endDate} />
-        </div>
-
-        {/* イベント履歴 */}
-        <EventHistory
-          roomId={selectedRoom}
-          eventType={selectedEventType}
-          startDate={startDate}
-          endDate={endDate}
+      <div className="mb-6">
+        <EventStatistics
+          startDate={rangeInvalid ? undefined : startDate}
+          endDate={rangeInvalid ? undefined : endDate}
         />
-
-        {/* フッター */}
-        <div className="mt-8 text-center text-sm text-muted-foreground">
-          <p>SafeCare-AI v0.1.0 | ローカル完結型介護見守りシステム</p>
-        </div>
       </div>
-    </div>
+
+      <EventHistory
+        roomId={selectedRoom || undefined}
+        eventType={selectedEventType || undefined}
+        startDate={rangeInvalid ? undefined : startDate}
+        endDate={rangeInvalid ? undefined : endDate}
+      />
+    </AppShell>
   );
 }
