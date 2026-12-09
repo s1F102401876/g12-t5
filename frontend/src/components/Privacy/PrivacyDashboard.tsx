@@ -1,9 +1,12 @@
 "use client";
 
 import { useState } from "react";
+import { Shield } from "lucide-react";
+
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { PrivacySettings } from "./PrivacySettings";
 
 interface PrivacySettingsType {
@@ -20,6 +23,12 @@ interface PrivacyStatus {
   consentRequired: boolean;
   lastAudit: string;
 }
+
+const RETENTION_LABELS: Record<PrivacyStatus["dataRetention"], string> = {
+  none: "保存しない",
+  "logs-only": "ログのみ",
+  anonymized: "匿名化データ",
+};
 
 export function PrivacyDashboard() {
   const [showSettings, setShowSettings] = useState(false);
@@ -43,87 +52,65 @@ export function PrivacyDashboard() {
   return (
     <div className="space-y-4">
       <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth="2"
-                className="h-5 w-5 text-blue-500"
-              >
-                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
-              </svg>
-              プライバシー状態
-            </div>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setShowSettings(true)}
-            >
-              設定変更
-            </Button>
+        <CardHeader className="gap-3 space-y-0 sm:flex-row sm:items-center sm:justify-between">
+          <CardTitle className="flex items-center gap-2">
+            <Shield className="h-4 w-4 text-primary" aria-hidden="true" />
+            プライバシー状態
           </CardTitle>
+          <Button variant="outline" size="sm" onClick={() => setShowSettings(true)}>
+            設定変更
+          </Button>
         </CardHeader>
         <CardContent>
-          <div className="grid grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <p className="text-sm text-muted-foreground">顔のぼかし</p>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <StatusItem label="顔のぼかし">
               <Badge variant={status.faceBlurring ? "default" : "destructive"}>
                 {status.faceBlurring ? "ON" : "OFF"}
               </Badge>
-            </div>
-
-            <div className="space-y-2">
-              <p className="text-sm text-muted-foreground">データ保存</p>
-              <Badge variant="secondary">
-                {status.dataRetention === "none"
-                  ? "保存しない"
-                  : status.dataRetention === "logs-only"
-                  ? "ログのみ"
-                  : "匿名化データ"}
-              </Badge>
-            </div>
-
-            <div className="space-y-2">
-              <p className="text-sm text-muted-foreground">外部送信</p>
-              <Badge
-                variant={
-                  status.externalTransmission ? "destructive" : "default"
-                }
-              >
+            </StatusItem>
+            <StatusItem label="データ保存">
+              <Badge variant="secondary">{RETENTION_LABELS[status.dataRetention]}</Badge>
+            </StatusItem>
+            <StatusItem label="外部送信">
+              <Badge variant={status.externalTransmission ? "destructive" : "default"}>
                 {status.externalTransmission ? "許可" : "禁止"}
               </Badge>
-            </div>
-
-            <div className="space-y-2">
-              <p className="text-sm text-muted-foreground">同意確認</p>
+            </StatusItem>
+            <StatusItem label="同意確認">
               <Badge variant={status.consentRequired ? "default" : "outline"}>
                 {status.consentRequired ? "必須" : "任意"}
               </Badge>
-            </div>
+            </StatusItem>
           </div>
-
-          <div className="mt-4 p-3 bg-muted rounded-lg">
-            <p className="text-xs text-muted-foreground">
-              最終監査: {new Date(status.lastAudit).toLocaleString("ja-JP")}
-            </p>
-          </div>
+          <p className="mt-4 text-xs text-muted-foreground">
+            最終更新 {new Date(status.lastAudit).toLocaleString("ja-JP")}
+          </p>
         </CardContent>
       </Card>
 
-      {showSettings && (
-        <div className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4">
+      <Dialog open={showSettings} onOpenChange={setShowSettings}>
+        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-md">
           <PrivacySettings
             onSave={handleSaveSettings}
             onCancel={() => setShowSettings(false)}
           />
-        </div>
-      )}
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}
+
+function StatusItem({
+  label,
+  children,
+}: {
+  label: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="flex items-center justify-between rounded-lg bg-muted px-3 py-3">
+      <p className="text-sm text-muted-foreground">{label}</p>
+      {children}
     </div>
   );
 }

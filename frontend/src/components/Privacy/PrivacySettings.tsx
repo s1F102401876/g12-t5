@@ -1,9 +1,16 @@
 "use client";
 
 import { useState } from "react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Info, Shield } from "lucide-react";
+
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
+import {
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { cn } from "@/lib/utils";
 
 interface PrivacySettingsProps {
   onSave: (settings: PrivacySettings) => void;
@@ -17,6 +24,16 @@ interface PrivacySettings {
   consentRequired: boolean;
 }
 
+const RETENTION_OPTIONS: {
+  value: PrivacySettings["dataRetention"];
+  label: string;
+  description: string;
+}[] = [
+  { value: "none", label: "保存しない", description: "解析結果も残しません" },
+  { value: "logs-only", label: "ログのみ", description: "検知の記録だけ残します" },
+  { value: "anonymized", label: "匿名化データ", description: "個人を特定しない形で残します" },
+];
+
 export function PrivacySettings({ onSave, onCancel }: PrivacySettingsProps) {
   const [settings, setSettings] = useState<PrivacySettings>({
     faceBlurring: true,
@@ -25,41 +42,25 @@ export function PrivacySettings({ onSave, onCancel }: PrivacySettingsProps) {
     consentRequired: true,
   });
 
-  const handleSave = () => {
-    onSave(settings);
-  };
-
   return (
-    <Card className="max-w-md w-full">
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth="2"
-            className="h-5 w-5 text-blue-500"
-          >
-            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
-          </svg>
+    <>
+      <DialogHeader className="pr-8">
+        <DialogTitle className="flex items-center gap-2">
+          <Shield className="h-5 w-5 text-primary" aria-hidden="true" />
           プライバシー設定
-        </CardTitle>
-      </CardHeader>
-      <CardContent className="space-y-4">
-        <div className="space-y-3">
-          {/* 顔ぼかし設定 */}
-          <div className="flex items-center justify-between p-3 bg-muted rounded-lg">
-            <div className="space-y-0.5">
-              <p className="text-sm font-medium">顔のぼかし処理</p>
-              <p className="text-xs text-muted-foreground">
-                検知された人物の顔を自動的にぼかし処理します
-              </p>
-            </div>
+        </DialogTitle>
+        <DialogDescription>
+          顔のぼかしと、データの残し方を変更します。
+        </DialogDescription>
+      </DialogHeader>
+
+      <div className="space-y-3">
+        <SettingRow
+          title="顔のぼかし処理"
+          description="検知された人物の顔を自動的にぼかします"
+          action={
             <Button
-              variant={settings.faceBlurring ? "default" : "outline"}
+              variant={settings.faceBlurring ? "default" : "destructive"}
               size="sm"
               onClick={() =>
                 setSettings((prev) => ({
@@ -70,52 +71,59 @@ export function PrivacySettings({ onSave, onCancel }: PrivacySettingsProps) {
             >
               {settings.faceBlurring ? "ON" : "OFF"}
             </Button>
-          </div>
+          }
+        />
 
-          {/* データ保存設定 */}
-          <div className="space-y-2 p-3 bg-muted rounded-lg">
-            <p className="text-sm font-medium">データ保存</p>
-            <p className="text-xs text-muted-foreground mb-2">
-              保存するデータの種類を選択してください
-            </p>
-            <div className="grid grid-cols-3 gap-2">
-              {[
-                { value: "none", label: "保存しない" },
-                { value: "logs-only", label: "ログのみ" },
-                { value: "anonymized", label: "匿名化データ" },
-              ].map((option) => (
-                <Button
+        <div className="space-y-2 rounded-lg bg-muted p-3">
+          <p className="text-sm font-medium">データ保存</p>
+          <p className="text-xs text-muted-foreground">
+            残すデータの種類を選んでください
+          </p>
+          <div className="space-y-2">
+            {RETENTION_OPTIONS.map((option) => {
+              const selected = settings.dataRetention === option.value;
+              return (
+                <button
                   key={option.value}
-                  variant={
-                    settings.dataRetention === option.value
-                      ? "default"
-                      : "outline"
-                  }
-                  size="sm"
-                  className="text-xs"
+                  type="button"
                   onClick={() =>
                     setSettings((prev) => ({
                       ...prev,
-                      dataRetention: option.value as PrivacySettings["dataRetention"],
+                      dataRetention: option.value,
                     }))
                   }
+                  className={cn(
+                    "flex w-full items-center justify-between rounded-md border px-3 py-2 text-left transition-colors",
+                    selected
+                      ? "border-primary bg-background"
+                      : "border-transparent bg-background/60 hover:bg-background"
+                  )}
+                  aria-pressed={selected}
                 >
-                  {option.label}
-                </Button>
-              ))}
-            </div>
+                  <span>
+                    <span className="block text-sm font-medium">{option.label}</span>
+                    <span className="block text-xs text-muted-foreground">
+                      {option.description}
+                    </span>
+                  </span>
+                  <span
+                    className={cn(
+                      "h-2.5 w-2.5 rounded-full",
+                      selected ? "bg-primary" : "bg-border"
+                    )}
+                  />
+                </button>
+              );
+            })}
           </div>
+        </div>
 
-          {/* 外部送信設定 */}
-          <div className="flex items-center justify-between p-3 bg-muted rounded-lg">
-            <div className="space-y-0.5">
-              <p className="text-sm font-medium">外部データ送信</p>
-              <p className="text-xs text-muted-foreground">
-                データを施設外に送信することを許可します
-              </p>
-            </div>
+        <SettingRow
+          title="外部データ送信"
+          description="データを施設外へ送ることを許可します"
+          action={
             <Button
-              variant={settings.externalTransmission ? "default" : "destructive"}
+              variant={settings.externalTransmission ? "destructive" : "outline"}
               size="sm"
               onClick={() =>
                 setSettings((prev) => ({
@@ -126,16 +134,13 @@ export function PrivacySettings({ onSave, onCancel }: PrivacySettingsProps) {
             >
               {settings.externalTransmission ? "許可" : "禁止"}
             </Button>
-          </div>
+          }
+        />
 
-          {/* 同意必須設定 */}
-          <div className="flex items-center justify-between p-3 bg-muted rounded-lg">
-            <div className="space-y-0.5">
-              <p className="text-sm font-medium">同意確認</p>
-              <p className="text-xs text-muted-foreground">
-                利用前にプライバシー同意を必須とします
-              </p>
-            </div>
+        <SettingRow
+          title="同意確認"
+          description="利用前にプライバシーへの同意を必須にします"
+          action={
             <Button
               variant={settings.consentRequired ? "default" : "outline"}
               size="sm"
@@ -148,41 +153,43 @@ export function PrivacySettings({ onSave, onCancel }: PrivacySettingsProps) {
             >
               {settings.consentRequired ? "必須" : "任意"}
             </Button>
-          </div>
-        </div>
+          }
+        />
+      </div>
 
-        <div className="bg-blue-500/10 p-3 rounded-lg">
-          <div className="flex items-start gap-2">
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth="2"
-              className="h-4 w-4 mt-0.5 text-blue-500 flex-shrink-0"
-            >
-              <circle cx="12" cy="12" r="10" />
-              <line x1="12" y1="16" x2="12" y2="12" />
-              <line x1="12" y1="8" x2="12.01" y2="8" />
-            </svg>
-            <p className="text-xs text-blue-500">
-              これらの設定は厚生労働省のガイドラインに準拠しています。
-              設定はいつでも変更可能です。
-            </p>
-          </div>
-        </div>
+      <div className="flex items-start gap-2 rounded-lg bg-secondary p-3 text-secondary-foreground">
+        <Info className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+        <p className="text-xs">
+          これらの設定は厚生労働省のガイドラインに沿っています。あとから変更できます。
+        </p>
+      </div>
 
-        <div className="flex gap-2">
-          <Button onClick={handleSave} className="flex-1">
-            設定を保存
-          </Button>
-          <Button variant="outline" onClick={onCancel} className="flex-1">
-            キャンセル
-          </Button>
-        </div>
-      </CardContent>
-    </Card>
+      <DialogFooter>
+        <Button variant="outline" onClick={onCancel}>
+          キャンセル
+        </Button>
+        <Button onClick={() => onSave(settings)}>設定を保存</Button>
+      </DialogFooter>
+    </>
+  );
+}
+
+function SettingRow({
+  title,
+  description,
+  action,
+}: {
+  title: string;
+  description: string;
+  action: React.ReactNode;
+}) {
+  return (
+    <div className="flex items-center justify-between gap-3 rounded-lg bg-muted p-3">
+      <div className="space-y-0.5">
+        <p className="text-sm font-medium">{title}</p>
+        <p className="text-xs text-muted-foreground">{description}</p>
+      </div>
+      {action}
+    </div>
   );
 }

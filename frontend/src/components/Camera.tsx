@@ -1,9 +1,14 @@
 "use client";
 
 import { useCallback, useState } from "react";
+import Link from "next/link";
+import { AlertTriangle, HeartPulse } from "lucide-react";
+
 import { useWebSocket } from "@/hooks/useWebSocket";
 import { ConnectionStatus } from "./ConnectionStatus";
 import { VideoSender } from "./VideoSender";
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 
 interface CameraProps {
   roomId: string;
@@ -23,6 +28,12 @@ interface FrameResponse {
   dominant_class: string;
   should_alert: boolean;
 }
+
+const CLASS_LABELS: Record<string, string> = {
+  Fallen: "転倒",
+  Sitting: "着座",
+  Standing: "直立",
+};
 
 export function Camera({ roomId }: CameraProps) {
   const [lastDetection, setLastDetection] = useState<Detection | null>(null);
@@ -47,64 +58,85 @@ export function Camera({ roomId }: CameraProps) {
     onMessage,
   });
 
-  return (
-    <div className="min-h-screen bg-gray-900 text-white p-4">
-      <div className="max-w-4xl mx-auto">
-        {/* ヘッダー */}
-        <div className="flex items-center justify-between mb-4">
-          <h1 className="text-2xl font-bold">{roomId}号室 カメラ</h1>
-          <ConnectionStatus state={connectionState} />
-        </div>
+  const detectionTone =
+    lastDetection?.class_name === "Fallen"
+      ? "text-red-300"
+      : lastDetection?.class_name === "Sitting"
+        ? "text-amber-300"
+        : "text-emerald-300";
 
-        {/* カメラ映像 */}
+  return (
+    <div className="min-h-screen bg-background text-foreground">
+      <header className="border-b bg-card">
+        <div className="mx-auto flex h-16 max-w-5xl items-center justify-between gap-3 px-4">
+          <div className="flex items-center gap-3">
+            <Link
+              href="/"
+              className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary text-primary-foreground"
+              aria-label="トップへ戻る"
+            >
+              <HeartPulse className="h-5 w-5" />
+            </Link>
+            <div>
+              <p className="text-[11px] text-muted-foreground">カメラ端末</p>
+              <h1 className="text-lg font-semibold leading-tight">{roomId}号室</h1>
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            <ConnectionStatus state={connectionState} />
+            <Button asChild variant="outline" size="sm">
+              <Link href="/dashboard">見守り画面</Link>
+            </Button>
+          </div>
+        </div>
+      </header>
+
+      <main className="mx-auto max-w-5xl px-4 py-6">
         <div
-          className={`relative rounded-lg overflow-hidden border-4 ${
-            isAlert ? "border-red-500 animate-pulse" : "border-gray-700"
-          }`}
+          className={cn(
+            "relative overflow-hidden rounded-xl border-4 bg-black",
+            isAlert ? "border-red-500" : "border-transparent ring-1 ring-border"
+          )}
         >
           <VideoSender roomId={roomId} wsRef={wsRef} />
 
-          {/* 検出結果オーバーレイ */}
-          {lastDetection && (
-            <div className="absolute bottom-2 left-2 bg-black/70 px-3 py-1 rounded text-sm">
-              <span
-                className={
-                  lastDetection.class_name === "Fallen"
-                    ? "text-red-400"
-                    : lastDetection.class_name === "Sitting"
-                    ? "text-yellow-400"
-                    : "text-green-400"
-                }
-              >
-                {lastDetection.class_name}
+          {lastDetection ? (
+            <div className="pointer-events-none absolute bottom-3 left-3 rounded-md bg-black/75 px-3 py-1.5 text-sm">
+              <span className={detectionTone}>
+                {CLASS_LABELS[lastDetection.class_name] ?? lastDetection.class_name}
               </span>
-              <span className="text-gray-400 ml-2">
+              <span className="ml-2 text-white/70">
                 {(lastDetection.confidence * 100).toFixed(1)}%
               </span>
             </div>
-          )}
+          ) : null}
         </div>
 
-        {/* 接続ボタン */}
-        {connectionState === "disconnected" && (
-          <button
-            onClick={connect}
-            className="mt-4 px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
-          >
-            接続する
-          </button>
-        )}
+        <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-sm text-muted-foreground">
+            {connectionState === "connected"
+              ? "映像をサーバーへ送っています。検知結果はこの画面に出ます。"
+              : connectionState === "connecting"
+                ? "サーバーへ接続しています。"
+                : "未接続です。見守りを始めるには接続してください。"}
+          </p>
+          {connectionState === "disconnected" ? (
+            <Button onClick={connect}>接続する</Button>
+          ) : null}
+        </div>
 
-        {/* アラート表示 */}
-        {isAlert && (
-          <div className="mt-4 p-4 bg-red-600 rounded-lg animate-pulse">
-            <p className="text-xl font-bold">⚠️ 転倒検知</p>
-            <p className="text-sm mt-1">
-              {roomId}号室で転倒が検知されました
-            </p>
+        {isAlert ? (
+          <div className="mt-4 flex items-start gap-3 rounded-xl border border-red-500 bg-red-50 p-4 text-red-700">
+            <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
+            <div>
+              <p className="text-lg font-semibold">転倒を検知しました</p>
+              <p className="mt-1 text-sm">
+                {roomId}号室の様子を確認し、必要な対応をしてください。
+              </p>
+            </div>
           </div>
-        )}
-      </div>
+        ) : null}
+      </main>
     </div>
   );
 }
